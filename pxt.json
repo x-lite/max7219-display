@@ -1,0 +1,23 @@
+{
+    "name": "max7219-display",
+    "version": "0.1.0",
+    "description": "Drive a grid of daisy-chained MAX7219 8x8 LED matrices as one display",
+    "dependencies": {
+        "core": "*"
+    },
+    "files": [
+        "matrixDisplay.ts",
+        "README.md"
+    ],
+    "testFiles": [
+        "test.ts"
+    ],
+    "targetVersions": {
+        "target": "9.0.13",
+        "targetId": "microbit"
+    },
+    "supportedTargets": [
+        "microbit"
+    ],
+    "preferredEditor": "tsprj"
+}
