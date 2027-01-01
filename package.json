@@ -1,0 +1,11 @@
+{
+  "name": "max7219-display-tests",
+  "private": true,
+  "description": "Node tests for the max7219-display MakeCode extension (not part of the extension itself)",
+  "scripts": {
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

@@ -11,7 +11,7 @@ Or add it to `pxt.json`:
 ```json
 "dependencies": {
     "core": "*",
-    "max7219-display": "github:x-lite/max7219-display#v0.1.0"
+    "max7219-display": "github:x-lite/max7219-display#v0.1.3"
 }
 ```
 
@@ -31,6 +31,8 @@ basic.forever(() => {
 });
 ```
 
+Every function except `drawBitmap` has a block, under **Matrix Display** (the set-up ones under **more**). Calls made before `init()` do nothing.
+
 Coordinates start at the top-left: x = 0 is the left edge, y = 0 the top edge, as on the micro:bit's own LEDs. Drawing changes a frame in memory; `show()` sends it to the matrices.
 
 | Function | What it does |
@@ -42,6 +44,7 @@ Coordinates start at the top-left: x = 0 is the left edge, y = 0 the top edge, a
 | `drawBitmap(bitmap, x, y)` | Draw `bitmap[row][col]` (row 0 at the top) with its top-left at (x, y); clipped at the edges |
 | `show()` | Send the frame to the matrices |
 | `setBrightness(0–15)` | Brightness; 5 at start-up. Kept across `wake()`, and can be set before `init()` |
+| `setSpiFrequency(hz)` | SPI clock, 100 kHz to 10 MHz; 1 MHz at start-up. Lower it if long wires give glitches. Can be set before `init()` |
 | `sweepRows()` | Light each row of matrices in turn, to check the layout |
 | `selfTest()` | Put the matrix nearest the micro:bit into chip test mode for 3 s, to check its wiring |
 | `wake()` | Send the start-up settings again, e.g. after reconnecting a matrix; keeps the brightness |
@@ -77,10 +80,14 @@ Opening this repository itself in MakeCode and flashing it runs `test.ts`: a wir
 
 - Power the matrices from their own 5V supply, not the micro:bit, and join all the grounds.
 - The MAX7219 on 5V officially wants at least 3.5V logic; the micro:bit gives 3.3V. It usually works. If it doesn't, put a 74HCT125 level shifter on DIN, CS and CLK.
-- Each `show()` sends 8 LOAD cycles of 2 bytes per matrix, at 1 MHz: a few milliseconds for 12 matrices.
+- Each `show()` sends 8 LOAD cycles of 2 bytes per matrix, at 1 MHz by default: a few milliseconds for 12 matrices.
 
-## Build locally
+## Build and test locally
 
 ```
 npx makecode build
+npm install
+npm test
 ```
+
+`mkc.json` points the build at the live editor, which has the tighter program-size limit. `npm test` runs `tests/run.js` in Node: it runs the driver against a fake SPI bus and a model of the chips, and checks that the LEDs show the frame drawn for every layout, plus brightness, wake, self-test and calls before `init()`. CI runs both builds (live and beta) and the tests.
