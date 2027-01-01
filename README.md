@@ -41,10 +41,10 @@ Coordinates start at the top-left: x = 0 is the left edge, y = 0 the top edge, a
 | `plot(x, y)`, `setPixel(x, y, on)`, `point(x, y)` | Set, change or read one pixel |
 | `drawBitmap(bitmap, x, y)` | Draw `bitmap[row][col]` (row 0 at the top) with its top-left at (x, y); clipped at the edges |
 | `show()` | Send the frame to the matrices |
-| `setBrightness(0–15)` | Brightness; 5 at start-up |
+| `setBrightness(0–15)` | Brightness; 5 at start-up. Kept across `wake()`, and can be set before `init()` |
 | `sweepRows()` | Light each row of matrices in turn, to check the layout |
 | `selfTest()` | Put the matrix nearest the micro:bit into chip test mode for 3 s, to check its wiring |
-| `wake()` | Send the start-up settings again, e.g. after reconnecting a matrix |
+| `wake()` | Send the start-up settings again, e.g. after reconnecting a matrix; keeps the brightness |
 | `useLayout(layout)`, `placeMatrix(chainIndex, col, row, rotation)` | Change the layout, or place each matrix yourself |
 
 ## Layouts
