@@ -28,9 +28,13 @@ namespace MatrixDisplay {
 
     /** How a matrix is mounted, in degrees clockwise from upright (upright: DIN on the right, DOUT on the left, as on 4-in-1 modules) */
     export enum Rotation {
+        //% block="0°"
         R0 = 0,
+        //% block="90°"
         R90 = 1,
+        //% block="180°"
         R180 = 2,
+        //% block="270°"
         R270 = 3
     }
 
@@ -59,6 +63,8 @@ namespace MatrixDisplay {
     let _cycle: Buffer = null;
     // Kept so wake() can send it again; setBrightness may be called before init()
     let _brightness = 5;
+    // SPI clock. 1 MHz is safe on breadboard wiring; the MAX7219 itself takes up to 10 MHz
+    let _spiHz = 1000000;
 
     /**
      * Set up the display. Call once, before anything else.
@@ -90,13 +96,14 @@ namespace MatrixDisplay {
         pins.digitalWritePin(_cs, 1);
         pins.spiPins(mosi, miso, sck);
         pins.spiFormat(8, 3);
-        pins.spiFrequency(1000000);
+        pins.spiFrequency(_spiHz);
         wake();
         clear();
         show();
     }
 
     /** Re-place every matrix for one of the standard layouts */
+    //% block="use matrix display layout $layout" advanced=true
     export function useLayout(layout: Layout) {
         let fromTop = layout == Layout.SerpentineFromTop || layout == Layout.ProgressiveFromTop;
         let serpentine = layout == Layout.SerpentineFromBottom || layout == Layout.SerpentineFromTop;
@@ -121,10 +128,22 @@ namespace MatrixDisplay {
      * @param row grid row, 0 = top
      * @param rotation how it is mounted, clockwise from upright
      */
+    //% block="place matrix $chainIndex at column $col row $row turned $rotation" advanced=true
     export function placeMatrix(chainIndex: number, col: number, row: number, rotation: Rotation) {
         _chainCol[chainIndex] = col;
         _chainRow[chainIndex] = row;
         _chainRot[chainIndex] = rotation;
+    }
+
+    /**
+     * SPI clock speed in Hz, 1 MHz by default. Faster makes show() quicker; the MAX7219 takes up to
+     * 10 MHz, but long or loose wiring may need it lower. Can be called before or after init().
+     */
+    //% block="set matrix display SPI speed $hz Hz"
+    //% hz.defl=1000000 advanced=true
+    export function setSpiFrequency(hz: number) {
+        _spiHz = Math.clamp(100000, 10000000, hz);
+        if (_count > 0) pins.spiFrequency(_spiHz);
     }
 
     /** Display width in pixels */
@@ -150,6 +169,7 @@ namespace MatrixDisplay {
     /** Turn every pixel off (call show() to send it) */
     //% block="clear matrix display"
     export function clear() {
+        if (!_frame) return;   // not set up yet
         _frame.fill(0);
     }
 
@@ -160,6 +180,7 @@ namespace MatrixDisplay {
     }
 
     /** Turn one pixel on or off; pixels off the display are ignored */
+    //% block="set matrix display pixel x $x y $y $on" on.shadow=toggleOnOff on.defl=true
     export function setPixel(x: number, y: number, on: boolean) {
         if (x < 0 || y < 0 || x >= _cols * SIZE || y >= _rows * SIZE) return;
         let i = ((Math.idiv(y, SIZE) * _cols) + Math.idiv(x, SIZE)) * SIZE + y % SIZE;
@@ -168,6 +189,7 @@ namespace MatrixDisplay {
     }
 
     /** Whether a pixel is on */
+    //% block="matrix display pixel x $x y $y is on"
     export function point(x: number, y: number): boolean {
         if (x < 0 || y < 0 || x >= _cols * SIZE || y >= _rows * SIZE) return false;
         let i = ((Math.idiv(y, SIZE) * _cols) + Math.idiv(x, SIZE)) * SIZE + y % SIZE;
@@ -178,6 +200,7 @@ namespace MatrixDisplay {
      * Draw a bitmap with its top-left pixel at (x, y). bitmap[0] is the top row; a non-zero entry
      * lights that pixel, zero leaves what is already there. Parts off the display are clipped.
      */
+    // No block: blocks can't build an array of arrays
     export function drawBitmap(bitmap: number[][], x: number, y: number) {
         for (let r = 0; r < bitmap.length; r++) {
             let line = bitmap[r];
@@ -259,6 +282,7 @@ namespace MatrixDisplay {
      * brightness) for ms milliseconds. It needs no set-up, so it checks just power, ground and the
      * three signal wires into the first matrix.
      */
+    //% block="matrix display self-test for $ms ms" ms.defl=3000 advanced=true
     export function selfTest(ms: number = 3000) {
         if (_count == 0) return;   // not set up yet
         _cycle.fill(REG_NOOP);                      // no-op (register 0, data 0) for every matrix...
@@ -270,6 +294,7 @@ namespace MatrixDisplay {
     }
 
     /** Send the start-up settings to every matrix again (for example after re-connecting one), keeping the brightness */
+    //% block="wake matrix display" advanced=true
     export function wake() {
         sendToAll(REG_SHUTDOWN, 0);
         sendToAll(REG_DISPLAYTEST, 0);
