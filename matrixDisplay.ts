@@ -55,6 +55,8 @@ namespace MatrixDisplay {
     // Frame, one byte per matrix row, upright: matrix (col, row) starts at ((row * _cols) + col) * 8,
     // byte 0 is its top row, bit 7 its leftmost LED
     let _frame: Buffer = null;
+    // Kept so wake() can send it again; setBrightness may be called before init()
+    let _brightness = 5;
 
     /**
      * Set up the display. Call once, before anything else.
@@ -134,11 +136,12 @@ namespace MatrixDisplay {
         return _rows * SIZE;
     }
 
-    /** Brightness, 0 (dim) to 15 (bright). The default is 5. */
+    /** Brightness, 0 (dim) to 15 (bright). The default is 5; it is kept across wake(). */
     //% block="set matrix display brightness $level"
     //% level.min=0 level.max=15 level.defl=5
     export function setBrightness(level: number) {
-        sendToAll(REG_INTENSITY, Math.clamp(0, 15, level));
+        _brightness = Math.clamp(0, 15, level);
+        sendToAll(REG_INTENSITY, _brightness);
     }
 
     /** Turn every pixel off (call show() to send it) */
@@ -267,13 +270,13 @@ namespace MatrixDisplay {
         sendToAll(REG_DISPLAYTEST, 0);
     }
 
-    /** Send the start-up settings to every matrix again (for example after re-connecting one) */
+    /** Send the start-up settings to every matrix again (for example after re-connecting one), keeping the brightness */
     export function wake() {
         sendToAll(REG_SHUTDOWN, 0);
         sendToAll(REG_DISPLAYTEST, 0);
         sendToAll(REG_DECODE, 0);
         sendToAll(REG_SCANLIMIT, 7);
-        sendToAll(REG_INTENSITY, 5);
+        sendToAll(REG_INTENSITY, _brightness);
         sendToAll(REG_SHUTDOWN, 1);
     }
 
