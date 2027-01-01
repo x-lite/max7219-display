@@ -62,7 +62,7 @@ For anything else, such as single matrices in an odd shape or modules turned 90Â
 
 ## Wiring test
 
-Opening this repository itself in MakeCode and flashing it runs `test.ts`: a wiring test that starts at power-on and needs no input. Set `TEST_COLS`, `TEST_ROWS` and `TEST_LAYOUT` at its top to match the hardware. The micro:bit scrolls the version and size (e.g. `t1 4x3`), then shows each phase number.
+Opening this repository itself in MakeCode and flashing it runs `test.ts`: a wiring test that starts at power-on and needs no input. Set `TEST_COLS`, `TEST_ROWS` and `TEST_LAYOUT` at its top to match the hardware. The micro:bit scrolls the version and size (e.g. `t2 4x3`), then shows each phase number.
 
 | Phase | You should see | If not |
 |---|---|---|
@@ -71,6 +71,7 @@ Opening this repository itself in MakeCode and flashing it runs `test.ts`: a wir
 | 2 Markers | An upright "L" in the bottom-left of each matrix, added left to right, bottom row first | L in the wrong matrix: chain order. Upside down: that row is mounted the other way from the layout. One mirrored: that matrix is fitted the wrong way round |
 | 3 Frame | A 1-pixel border round the whole display | A gap shows a missing edge |
 | 4 Ball | A 6Ã—6 ball bouncing off all four edges | Cut, doubled or jumping at a seam: mapping problem |
+| 5 Speed | A checkerboard, then the micro:bit scrolls how many frames per second `show()` manages (`fps`) | Only a measurement: compare releases, or chain lengths, to see what changed |
 
 ## Hardware notes
 

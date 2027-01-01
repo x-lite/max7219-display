@@ -2,7 +2,7 @@
 // games that use the extension never include it. Starts at power-on, runs forever, needs no input.
 //
 // At power-on the micro:bit's own LEDs scroll the version and configured size, e.g. "t1 4x3"
-// (matrices across x down), then show the phase number 0-4. The phases repeat, about 30 s a cycle.
+// (matrices across x down), then show the phase number 0-5. The phases repeat, about 30 s a cycle.
 //
 // 0. Self-test: the matrix nearest the micro:bit goes fully lit for 3 s (chip test mode, no set-up).
 //                                              -> checks power, ground and its DIN/CS/CLK
@@ -19,7 +19,7 @@ const TEST_ROWS = 3;   // matrices down
 const TEST_LAYOUT = MatrixDisplay.Layout.SerpentineFromBottom;
 // ---------------------------------------------------------
 
-const TEST_VERSION = "t1";  // bump when this test changes
+const TEST_VERSION = "t2";  // bump when this test changes
 
 const BALL = [
     [0, 1, 1, 1, 1, 0],
@@ -80,6 +80,20 @@ function testBounce() {
     }
 }
 
+// Speed: time 50 show() calls of a busy frame and scroll the frames per second on the micro:bit
+function testSpeed() {
+    MatrixDisplay.clear();
+    for (let y = 0; y < MatrixDisplay.height(); y++) {
+        for (let x = 0; x < MatrixDisplay.width(); x++) {
+            if ((x + y) % 2 == 0) MatrixDisplay.plot(x, y);
+        }
+    }
+    let start = input.runningTime();
+    for (let i = 0; i < 50; i++) MatrixDisplay.show();
+    let elapsed = input.runningTime() - start;
+    basic.showString(Math.idiv(50000, Math.max(1, elapsed)) + "fps");
+}
+
 basic.showString(TEST_VERSION + " " + TEST_COLS + "x" + TEST_ROWS);
 MatrixDisplay.init(TEST_COLS, TEST_ROWS, TEST_LAYOUT, DigitalPin.P16, DigitalPin.P15, DigitalPin.P14, DigitalPin.P13);
 
@@ -95,4 +109,6 @@ basic.forever(() => {
     testFrame();
     basic.showNumber(4);
     testBounce();
+    basic.showNumber(5);
+    testSpeed();
 });

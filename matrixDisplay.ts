@@ -55,6 +55,8 @@ namespace MatrixDisplay {
     // Frame, one byte per matrix row, upright: matrix (col, row) starts at ((row * _cols) + col) * 8,
     // byte 0 is its top row, bit 7 its leftmost LED
     let _frame: Buffer = null;
+    // One LOAD cycle's worth of SPI bytes: a (register, data) pair per matrix, chain index 0 first
+    let _cycle: Buffer = null;
     // Kept so wake() can send it again; setBrightness may be called before init()
     let _brightness = 5;
 
@@ -74,6 +76,7 @@ namespace MatrixDisplay {
         _count = cols * rows;
         _cs = cs;
         _frame = pins.createBuffer(_count * SIZE);
+        _cycle = pins.createBuffer(_count * 2);
         _chainCol = [];
         _chainRow = [];
         _chainRot = [];
@@ -191,12 +194,11 @@ namespace MatrixDisplay {
         // Register 8 is the row at the matrix's bottom edge when it is upright, register 1 the top.
         for (let reg = SIZE; reg >= 1; reg--) {
             let physicalRow = SIZE - reg;      // 0 = bottom edge of the physical matrix
-            pins.digitalWritePin(_cs, 0);
             for (let m = 0; m < _count; m++) {
-                pins.spiWrite(reg);
-                pins.spiWrite(physicalByte(m, physicalRow));
+                _cycle[2 * m] = reg;
+                _cycle[2 * m + 1] = physicalByte(m, physicalRow);
             }
-            pins.digitalWritePin(_cs, 1);
+            sendCycle();
         }
     }
 
@@ -258,14 +260,11 @@ namespace MatrixDisplay {
      * three signal wires into the first matrix.
      */
     export function selfTest(ms: number = 3000) {
-        pins.digitalWritePin(_cs, 0);
-        for (let m = 0; m < _count - 1; m++) {
-            pins.spiWrite(REG_NOOP);
-            pins.spiWrite(0);
-        }
-        pins.spiWrite(REG_DISPLAYTEST);
-        pins.spiWrite(1);
-        pins.digitalWritePin(_cs, 1);
+        if (_count == 0) return;   // not set up yet
+        _cycle.fill(REG_NOOP);                      // no-op (register 0, data 0) for every matrix...
+        _cycle[2 * (_count - 1)] = REG_DISPLAYTEST;  // ...except the last one sent, which is the nearest
+        _cycle[2 * (_count - 1) + 1] = 1;
+        sendCycle();
         basic.pause(ms);
         sendToAll(REG_DISPLAYTEST, 0);
     }
@@ -281,11 +280,19 @@ namespace MatrixDisplay {
     }
 
     function sendToAll(register: number, data: number) {
-        pins.digitalWritePin(_cs, 0);
         for (let m = 0; m < _count; m++) {
-            pins.spiWrite(register);
-            pins.spiWrite(data);
+            _cycle[2 * m] = register;
+            _cycle[2 * m + 1] = data;
         }
+        sendCycle();
+    }
+
+    // One LOAD cycle: send _cycle in a single SPI transfer, then raise CS so every matrix latches its pair.
+    // One transfer per cycle, rather than a spiWrite per byte, cuts the per-call overhead of show().
+    function sendCycle() {
+        if (_count == 0) return;   // not set up yet, e.g. setBrightness before init
+        pins.digitalWritePin(_cs, 0);
+        pins.spiTransfer(_cycle, null);
         pins.digitalWritePin(_cs, 1);
     }
 }
