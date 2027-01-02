@@ -11,7 +11,7 @@ Or add it to `pxt.json`:
 ```json
 "dependencies": {
     "core": "*",
-    "max7219-display": "github:x-lite/max7219-display#v0.1.3"
+    "max7219-display": "github:x-lite/max7219-display#v1.0.0"
 }
 ```
 
